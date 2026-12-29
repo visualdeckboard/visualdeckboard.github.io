@@ -10,4 +10,5 @@ VisualDeck-Mac-Intel.zip
 VisualDeck-Android.apk
 VisualDeck-Browser.html
 
-Para lançar uma versão nova: cria outra Release com os mesmos nomes. A página não precisa de mudar.
+Para lançar uma versão nova: cria outra Release com os mesmos nomes e a etiqueta igual ao número da versão, por exemplo v10.0.
+Quem tem a app instalada recebe então o aviso de versão nova.
