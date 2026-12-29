@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VisualDeck</title>
+<meta name="description" content="Um organizador criativo: fotos, vídeos, música, mapas, listas, notas e desenho num quadro sem fim. Grátis, sem conta e sem internet.">
+<meta property="og:title" content="VisualDeck">
+<meta property="og:description" content="Um organizador criativo: fotos, vídeos, música, mapas, listas, notas e desenho num quadro sem fim. Grátis, sem conta e sem internet.">
+<meta property="og:image" content="assets/icon.png">
+<meta name="theme-color" content="#262626">
+<link rel="icon" href="assets/icon.png">
+<style>
+@font-face{font-family:Grotesk;src:url(assets/space-grotesk-latin-700-normal.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:Sans;src:url(assets/dm-sans-latin-400-normal.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:Sans;src:url(assets/dm-sans-latin-600-normal.woff2);font-weight:600;font-display:swap}
+@font-face{font-family:Hand;src:url(assets/patrick-hand-latin-400-normal.woff2);font-display:swap}
+:root{--board:#262626;--dot:#454545;--panel:#333;--line:#505050;--text:#f0eeea;--soft:#b9b6b1;--orange:#d85a30;--yellow:#f9e27d;--pink:#ffabb0;--green:#abe99d;--blue:#96d6f6;--purple:#d6baeb;--ink:#33291c}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--board) radial-gradient(circle,var(--dot) 1px,transparent 1.3px) 0 0/24px 24px;color:var(--text);font:400 17px/1.55 Sans,system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+header img{height:38px;width:auto;display:block}
+.lang{display:flex;gap:2px;background:var(--panel);border-radius:10px;padding:3px}
+.lang button{border:0;background:none;color:var(--soft);font:600 15px Sans,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--text);color:#222}
+h1,h2{font-family:Grotesk,sans-serif;font-weight:700;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(44px,8vw,96px);line-height:.98;max-width:11ch;padding-top:36px}
+h2{font-size:clamp(30px,4vw,46px);line-height:1.08}
+.intro{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px;align-items:end;padding-bottom:44px}
+.intro p{margin:0 0 22px;font-size:19px;max-width:44ch;color:var(--soft)}
+.go{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 22px;border-radius:12px;background:var(--orange);color:#fff;font-weight:600;text-decoration:none}
+.btn:hover{background:#e4683d}
+.btn.second{background:var(--panel);border:1px solid var(--line)}
+.btn.second:hover{background:#3d3d3d}
+/* the playable board: a fixed-size world, scaled to the space there is */
+.table{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#1f1f1f radial-gradient(circle,#3c3c3c 1px,transparent 1.3px) 0 0/24px 24px;user-select:none;-webkit-user-select:none}
+.world{position:absolute;left:0;top:0;transform-origin:0 0}
+.frame{position:absolute;border:2px solid #96d6f688;background:#96d6f614;border-radius:12px;pointer-events:none}
+.frame b{position:absolute;left:-2px;bottom:100%;margin-bottom:4px;padding:8px 14px;border-radius:10px;background:var(--blue);color:var(--ink);font:700 16px Grotesk,sans-serif;pointer-events:auto;cursor:grab;touch-action:none;white-space:nowrap}
+.it{position:absolute;cursor:grab;touch-action:none;transition:transform .16s ease-out,box-shadow .16s ease-out}
+.card{background:#2f2f2f;border-radius:12px;box-shadow:0 10px 22px -8px #000b;overflow:hidden;font-size:14px;color:var(--text)}
+.card svg{display:block;width:100%}
+.cap{display:flex;align-items:center;gap:10px;padding:8px 12px;color:var(--soft);font-size:13px;min-height:38px}
+.cap time{margin-left:auto;font-variant-numeric:tabular-nums}
+.play{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--orange);cursor:pointer;display:grid;place-items:center;padding:0}
+.play::before{content:"";border-left:14px solid #fff;border-block:9px solid transparent;margin-left:4px}
+.play.on::before{border:0;width:14px;height:16px;margin:0;background:linear-gradient(90deg,#fff 5px,transparent 5px 9px,#fff 9px)}
+.film{position:relative}.film .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);transition:opacity .2s}
+.film .play.on{opacity:.25}.film:hover .play.on{opacity:1}
+.film [data-go]{animation:go 9s linear infinite;animation-play-state:paused}.film.on [data-go]{animation-play-state:running}
+.film [data-far]{animation:far 9s linear infinite;animation-play-state:paused}.film.on [data-far]{animation-play-state:running}
+@keyframes go{from{transform:translateX(-60px)}to{transform:translateX(330px)}}
+@keyframes far{from{transform:none}to{transform:translateX(-90px)}}
+.bar{height:3px;background:#555}.bar i{display:block;height:100%;width:0;background:var(--orange)}
+.sound{display:flex;align-items:center;gap:12px;padding:12px 14px 4px}
+.wave{display:flex;align-items:center;gap:2px;height:44px;flex:1}.wave i{flex:1;border-radius:2px;background:#6b6b6b}.wave i.done{background:var(--orange)}
+.list{padding:14px}.list b{font:700 17px Grotesk,sans-serif}.list .bar{margin:8px 0 6px;border-radius:3px;overflow:hidden}.list .bar i{transition:width .25s}
+.list label{display:flex;align-items:center;gap:9px;min-height:32px;cursor:pointer}.list input{width:17px;height:17px;accent-color:var(--orange);margin:0}.list input:checked+span{text-decoration:line-through;color:var(--soft)}
+.note{width:168px;height:158px;padding:26px 14px 14px;color:var(--ink);font:400 20px/1.22 Hand,cursive;filter:drop-shadow(0 8px 7px rgb(0 0 0/.4))}
+.note::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgb(0 0 0/.07),rgb(0 0 0/.02) 22px,transparent 23px),var(--p);clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
+.note::after{content:"";position:absolute;right:0;bottom:0;width:22px;height:22px;background:linear-gradient(135deg,color-mix(in srgb,var(--p) 70%,#000) 10%,color-mix(in srgb,var(--p) 85%,#fff) 50%,transparent 51%)}
+.up{cursor:grabbing;transform:scale(1.04) rotate(-1.2deg)!important}.card.up{box-shadow:0 24px 34px -10px #000d}
+.ink,.wires{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.ink{z-index:9999}
+.drawing,.drawing *{cursor:crosshair!important}.drawing .world{pointer-events:none}.drawing{touch-action:none}
+.tools{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:4px;padding:6px;border-radius:14px;background:#333;border:1px solid var(--line);box-shadow:0 10px 24px -8px #000c}
+.tools button{border:0;background:none;color:var(--text);font:600 15px Sans,sans-serif;min-height:42px;padding:0 14px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.tools button:hover{background:#444}.tools button[aria-pressed=true]{background:var(--text);color:#222}
+.tools .pen{min-height:0;width:26px;height:26px;padding:0;border-radius:50%;background:var(--c)!important;margin:0 3px}.tools .pen[aria-pressed=true]{box-shadow:0 0 0 2px #333,0 0 0 4px var(--text)}
+.hint{margin:12px 2px 0;color:var(--soft)}
+section{padding:92px 0 0}
+.get{margin-top:30px;border:1px solid var(--line);border-radius:18px;background:var(--board);overflow:hidden}
+.row{display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:24px;align-items:center;padding:22px 26px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.mine{background:#312a26}
+.row strong{font:700 22px Grotesk,sans-serif}
+.row p{margin:0;color:var(--soft);max-width:62ch}
+.row .links{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.row .btn{min-height:46px;padding:0 18px;white-space:nowrap}
+.say{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:48px;align-items:start}
+.say p{color:var(--soft);max-width:46ch}
+.say ul{list-style:none;margin:0;padding:0;font:400 clamp(24px,2.7vw,34px)/1.25 Hand,cursive}
+.say li{padding:13px 0;border-bottom:1px dashed var(--line)}
+.facts{columns:2;column-gap:56px;margin-top:26px;color:var(--soft)}
+.facts p{break-inside:avoid;margin:0 0 20px}
+.facts b{color:var(--text);font-weight:600}
+footer{margin-top:96px;border-top:1px solid var(--line);padding:26px 0 44px;color:var(--soft);display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+@media(max-width:700px){.tools button{font-size:14px;padding:0 10px}.tools .pen{width:24px;height:24px;padding:0;margin:0 2px}}
+@media(max-width:820px){.intro,.say{grid-template-columns:1fr;gap:22px}h1{padding-top:12px}.row{grid-template-columns:1fr;gap:12px}.row .links{justify-content:flex-start}.facts{columns:1}section{padding-top:68px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.it{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><img src="assets/logo.png" alt="VisualDeck" width="1258" height="345"><div class="lang" role="group" aria-label="Língua / Language"><button data-l="pt">PT</button><button data-l="en">EN</button></div></header>
+<main>
+<div class="intro">
+  <h1 data-t="h1"></h1>
+  <div><p data-t="intro"></p><div class="go"><a class="btn" href="app/index.html" data-t="open"></a><a class="btn second" id="main" href="#get"></a></div></div>
+</div>
+<div class="table" id="table">
+  <div class="world" id="world"></div>
+  <div class="tools" role="group"><button id="move" aria-pressed="true"></button><button id="draw" aria-pressed="false"></button><button class="pen" data-c="#ff6b3d" style="--c:#ff6b3d" aria-pressed="true"></button><button class="pen" data-c="#f9e27d" style="--c:#f9e27d" aria-pressed="false"></button><button class="pen" data-c="#96d6f6" style="--c:#96d6f6" aria-pressed="false"></button><button id="wipe"></button></div>
+</div>
+<p class="hint" data-t="hint"></p>
+<section id="get"><h2 data-t="get"></h2><div class="get" id="rows"></div></section>
+<section class="say"><div><h2 data-t="say"></h2><p data-t="sayp"></p></div><ul id="lines"></ul></section>
+<section><h2 data-t="know"></h2><div class="facts" id="facts"></div></section>
+</main>
+<footer><span data-t="foot"></span><span><span data-t="contact"></span> <a href="mailto:visualdeckboard@gmail.com">visualdeckboard@gmail.com</a></span></footer>
+</div>
+<script>
+// Downloads come from this repository's latest GitHub release, so publishing a new release updates this page by itself.
+const user = /^(.+)\.github\.io$/.exec(location.hostname)?.[1];
+const repo = location.pathname.split("/").filter(Boolean)[0]?.replace(/\.html$/, "");
+const files = user ? `https://github.com/${user}/${repo && repo !== "index" ? repo : `${user}.github.io`}/releases/latest/download/` : "downloads/";
+const T = {
+ pt: { h1:"As tuas ideias, em cima da mesa.", intro:"Um organizador criativo sem limites de espaço: junta fotos, vídeos, música, mapas, listas e notas, liga tudo com setas e desenha por cima. Grátis, sem criar conta, e funciona sem internet.", open:"Abrir no navegador", hint:"Experimenta: arrasta a cena 2 pelo nome, toca a música, põe o vídeo a andar, risca uma tarefa e desenha por cima de tudo.", get:"Leva-o contigo",
+  say:"Diz, e ele faz", sayp:"Pede em voz alta ou por escrito, mesmo com as mãos ocupadas. Os pedidos simples são percebidos no teu aparelho, sem internet. Para conversar mais à vontade, podes juntar a tua chave do Gemini, do Claude ou do ChatGPT.",
+  lines:["cria um post-it verde a dizer ligar ao som","troca Fábio por Rodrigo em todo o lado","a cena 2 já não é em Guimarães, é em Aveiro","mete a foto praia no grupo Cena 1","anula"], know:"Bom saber", foot:"VisualDeck, feito por Fábio Vilares", contact:"Dúvidas, problemas ou ideias:",
+  facts:[["O que crias fica contigo.","Os projetos são guardados no teu aparelho. Ninguém os recebe, nem quem fez a app."],["Para partilhar,","exporta o projeto. Sai um só ficheiro, com as fotos, os vídeos e os sons lá dentro, que podes mandar por email ou por pen. Quem o recebe abre-o no VisualDeck."],["A internet só faz falta","para ver mapas e páginas da web, instalar a voz uma vez, usar um assistente com chave ou partilhar projetos online."],["No navegador,","os projetos vivem nesse navegador. Se limpares os dados dele, perdem-se. Exporta uma cópia do que for importante."]],
+  dl:"Descarregar", forOs:(o)=>`Descarregar para ${o}`,
+  rows:[["win","Windows","Extrai o ZIP e abre VisualDeck.exe. Se o Windows avisar, carrega em Mais informações e depois em Executar mesmo assim.",[["Descarregar, 161 MB","VisualDeck-Windows.zip"]]],
+   ["mac","Mac","Extrai e arrasta para as Aplicações. Na primeira vez o Mac bloqueia: vai a Definições do Sistema, Privacidade e Segurança, e escolhe Abrir mesmo assim.",[["Apple M1 ou mais recente, 124 MB","VisualDeck-Mac-AppleChip.zip"],["Intel, 128 MB","VisualDeck-Mac-Intel.zip"]]],
+   ["android","Android","Abre o ficheiro no telemóvel e permite instalar desta origem. Se tiveres uma versão antiga, exporta os projetos e desinstala-a primeiro.",[["Descarregar, 7 MB","VisualDeck-Android.apk"]]],
+   ["ios","iPhone e iPad","Abre no Safari, toca em Partilhar e depois em Adicionar ao ecrã principal. A partir daí funciona sem internet.",[["Abrir no Safari","app/index.html"]]],
+   ["one","Um só ficheiro","Não instala nada: guarda-o, abre-o com dois cliques no Chrome ou no Edge, e manda-o por email a quem quiseres.",[["Descarregar, 7 MB","VisualDeck-Browser.html"]]]],
+  board:{ group:"Cena 2: a praça", n1:"Filmar ao nascer do sol. Pouca gente.", n2:"E se o Rodrigo nunca aparecer?", photo:"praca_amanhecer.jpg", place:"Praça, Guimarães", film:"cena2_take3.mp4", song:"tema_piano.mp3", list:"Rodagem", tasks:["Autorização da câmara","Alugar som","Falar com o Rodrigo"], move:"Mover", draw:"Desenhar", wipe:"Limpar", play:"Tocar", pause:"Pausar", pen:"Cor da caneta" } },
+ en: { h1:"Your ideas, out on the table.", intro:"A creative organiser with no edges: gather photos, videos, music, maps, lists and notes, link them with arrows and draw on top. Free, no account, and it works without internet.", open:"Open in the browser", hint:"Try it: drag scene 2 by its name, play the music, run the video, tick a task and draw over everything.", get:"Take it with you",
+  say:"Say it and it's done", sayp:"Ask out loud or in writing, even with your hands full. Simple requests are understood on your own device, without internet. For open conversation, add your own Gemini, Claude or ChatGPT key.",
+  lines:["create a green note saying call the sound team","replace Fábio with Rodrigo everywhere","change Guimarães to Aveiro in group Scene 2","add the photo beach in group Scene 1","undo"], know:"Good to know", foot:"VisualDeck, made by Fábio Vilares", contact:"Questions, problems or ideas:",
+  facts:[["What you make stays with you.","Projects are saved on your device. Nobody receives them, including the person who made the app."],["To share,","export the project. You get one file with the photos, videos and sounds inside, to send by email or on a USB stick. The other person opens it in VisualDeck."],["You only need internet","to see maps and web pages, install the voice once, use an assistant with a key, or share projects online."],["In the browser,","projects live in that browser. Clearing its data deletes them, so export a copy of anything important."]],
+  dl:"Download", forOs:(o)=>`Download for ${o}`,
+  rows:[["win","Windows","Unzip it and open VisualDeck.exe. If Windows warns you, choose More info, then Run anyway.",[["Download, 161 MB","VisualDeck-Windows.zip"]]],
+   ["mac","Mac","Unzip it and drag it to Applications. The first time, the Mac blocks it: go to System Settings, Privacy & Security, and choose Open Anyway.",[["Apple M1 or newer, 124 MB","VisualDeck-Mac-AppleChip.zip"],["Intel, 128 MB","VisualDeck-Mac-Intel.zip"]]],
+   ["android","Android","Open the file on your phone and allow installing from this source. If you have an older version, export your projects and uninstall it first.",[["Download, 7 MB","VisualDeck-Android.apk"]]],
+   ["ios","iPhone and iPad","Open it in Safari, tap Share, then Add to Home Screen. From then on it works without internet.",[["Open in Safari","app/index.html"]]],
+   ["one","A single file","Nothing to install: save it, double-click it in Chrome or Edge, and email it to anyone.",[["Download, 7 MB","VisualDeck-Browser.html"]]]],
+  board:{ group:"Scene 2: the square", n1:"Shoot at sunrise. Few people.", n2:"What if Rodrigo never turns up?", photo:"square_sunrise.jpg", place:"Square, Guimarães", film:"scene2_take3.mp4", song:"piano_theme.mp3", list:"Shoot", tasks:["Permit from the council","Rent sound gear","Talk to Rodrigo"], move:"Move", draw:"Draw", wipe:"Clear", play:"Play", pause:"Pause", pen:"Pen colour" } } };
+const ua = navigator.userAgent, os = /Android/i.test(ua) ? "android" : /iPhone|iPad/i.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Windows/.test(ua) ? "win" : /Mac/.test(ua) ? "mac" : "";
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const href = (f) => f.startsWith("app/") ? f : files + f;
+function show(l) {
+  const t = T[l]; document.documentElement.lang = l;
+  document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = t[e.dataset.t]; });
+  document.querySelectorAll("[data-l]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.l === l));
+  const rows = [...t.rows].sort((a, b) => (b[0] === os) - (a[0] === os));
+  document.getElementById("rows").replaceChildren(...rows.map(([k, name, note, links]) => el("div", { className: `row${k === os ? " mine" : ""}` }, el("strong", { textContent: name }), el("p", { textContent: note }), el("div", { className: "links" }, ...links.map(([label, f]) => el("a", { className: `btn${k === os ? "" : " second"}`, href: href(f), textContent: label }))))));
+  const mine = t.rows.find((r) => r[0] === os), main = document.getElementById("main");
+  const direct = mine && mine[3].length === 1 && os !== "ios";
+  main.textContent = direct ? t.forOs(mine[1]) : t.get; main.href = direct ? href(mine[3][0][1]) : "#get";
+  document.getElementById("lines").replaceChildren(...t.lines.map((s) => el("li", { textContent: s })));
+  document.getElementById("facts").replaceChildren(...t.facts.map(([b, s]) => el("p", {}, el("b", { textContent: b }), ` ${s}`)));
+  label(t.board);
+  try { localStorage.setItem("visualdeck-site-lang", l); } catch {}
+}
+/* the board: same rules as the app. What is inside the frame travels with it; the pen draws over everything. */
+const table = document.getElementById("table"), world = document.getElementById("world");
+const small = table.clientWidth < 700, W = small ? 500 : 1110, H = small ? 1060 : 660;
+const $ = (id) => document.getElementById(id), svg = (html) => { const t = document.createElement("template"); t.innerHTML = html; return t.content.firstElementChild; };
+let scale = 1;
+const size = () => { scale = table.clientWidth / W; world.style.transform = `scale(${scale})`; table.style.height = `${H * scale + (small ? 70 : 0)}px`; };
+const PHOTO = `<svg viewBox="0 0 300 200" role="img"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4a78"/><stop offset=".5" stop-color="#d9826b"/><stop offset=".8" stop-color="#ffd08a"/></linearGradient><linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a63"/><stop offset="1" stop-color="#4b3a40"/></linearGradient></defs><rect width="300" height="200" fill="url(#sky)"/><circle cx="168" cy="112" r="46" fill="#ffe3a8" opacity=".35"/><circle cx="168" cy="112" r="22" fill="#fff1c9"/><path d="M0 60h34V48l14-12 14 12v24h30v66H0zM300 44h-40v16h-26v-10h-22v88h88z" fill="#33304a"/><path d="M92 92h36v46H92zM128 104l16-14 16 14v34h-32z" fill="#574560"/><g fill="#ffcf7d"><path d="M10 74h8v12h-8zM26 74h8v12h-8zM72 84h8v12h-8zM244 74h8v12h-8zM268 62h8v12h-8zM282 86h8v12h-8zM102 104h6v9h-6z"/></g><path d="M0 138h300v62H0z" fill="url(#floor)"/><path d="M150 138 90 200M168 138l4 62M186 138l80 62M0 160h300M0 180h300" stroke="#3b2d36" stroke-opacity=".45" fill="none"/><path d="M206 138v-34m0 0q-14-2-16-14 12 0 16 8 2-14 16-14-2 16-16 20" stroke="#251f30" stroke-width="3" fill="#251f30"/><g fill="#1d1826"><circle cx="122" cy="139" r="5"/><path d="M116 146h12l2 22h-4l-2 18h-3l-1-18-1 18h-3l-1-18h-3z"/></g><path d="M118 186 78 200h26l22-14z" fill="#1d1826" opacity=".4"/></svg>`;
+const MAP = `<svg viewBox="0 0 290 190" role="img"><rect width="290" height="190" fill="#e9e4d8"/><path d="M-5 150C50 128 78 176 140 158s90-42 156-20v60H-5z" fill="#a9d3e8"/><path d="M182 18h70v52h-70zM20 24q34-16 52 8t-14 40-46-12z" fill="#c3dfb0"/><g stroke="#fff" fill="none" stroke-linecap="round"><path d="M-5 96C60 84 110 108 170 92s80 4 130-8" stroke-width="13"/><path d="M118-5c4 50-14 90 2 200M232-5c-8 60 8 90-6 160M-5 40h130M168 8l-46 88" stroke-width="7"/><path d="M60 92l-14 60M80 40l10 52M178 92l12 58M182 74h118" stroke-width="4"/></g><g fill="#d5cdbd"><path d="M136 34h24v20h-24zM130 62h16v18h-16zM196 100h22v22h-22zM74 106h30v18H74zM246 98h28v20h-28zM22 104h18v18H22z"/></g><path d="M150 100c-14-18-19-24-19-34a19 19 0 0 1 38 0c0 10-5 16-19 34z" fill="#d85a30"/><circle cx="150" cy="65" r="7" fill="#fff"/></svg>`;
+const FILM = `<svg viewBox="0 0 300 168" role="img"><rect width="300" height="168" fill="#17202f"/><circle cx="238" cy="38" r="14" fill="#f3ecd2"/><g data-far fill="#26334a"><path d="M0 118V70h30v-18h26v30h22V60h34v58zM130 118V48h40v26h28v44zM214 118V66h30V50h26v68zM290 118V60h40v24h30v34zM372 118V72h40v46z"/><path d="M38 60h6v8h-6zM90 70h6v8h-6zM142 58h6v8h-6zM156 74h6v8h-6zM226 76h6v8h-6zM252 60h6v8h-6zM304 70h6v8h-6z" fill="#ffcf7d"/></g><path d="M0 118h300v50H0z" fill="#0e1520"/><path d="M0 142h300" stroke="#ffcf7d" stroke-width="2" stroke-dasharray="22 18" opacity=".6"/><g data-go><circle cx="0" cy="140" r="7" fill="none" stroke="#f0eeea" stroke-width="2.4"/><circle cx="30" cy="140" r="7" fill="none" stroke="#f0eeea" stroke-width="2.4"/><path d="M0 140l10-14h14l6 14M10 126l5 14 9-14M24 126l-2-5h6" stroke="#d85a30" stroke-width="2.4" fill="none"/><path d="M12 125l6-16 9 11M17 124l-1 14" stroke="#f0eeea" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="102" r="4.6" fill="#f0eeea"/></g><path d="M0 0h300v14H0zM0 154h300v14H0z" fill="#000"/></svg>`;
+const at = small ? { frame: [14, 56, 472, 440], photo: [30, 74], map: [244, 280], n1: [44, 320], film: [22, 530], n2: [318, 536], song: [180, 764], list: [22, 882] } : { frame: [34, 62, 612, 440], photo: [54, 84], map: [380, 272], n1: [96, 336], film: [718, 34], n2: [658, 432], song: [718, 300], list: [866, 432] };
+const make = (key, cls, w, html, rot = 0) => { const e = el("div", { className: `it ${cls}` }); e.innerHTML = html; if (w) e.style.width = `${w}px`; if (rot) e.style.transform = `rotate(${rot}deg)`; world.append(e); return { key, e, x: at[key][0], y: at[key][1] }; };
+const wires = svg(`<svg class="wires" width="${W}" height="${H}" aria-hidden="true"><defs><marker id="h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#f0eeea"/></marker></defs></svg>`);
+const frame = { x: at.frame[0], y: at.frame[1], w: at.frame[2], h: at.frame[3], e: el("div", { className: "frame" }), tab: el("b") };
+frame.e.append(frame.tab); frame.e.style.width = `${frame.w}px`; frame.e.style.height = `${frame.h}px`; world.append(frame.e, wires);
+const items = {
+  photo: make("photo", "card", 300, `${PHOTO}<div class="cap" data-n="photo"></div>`),
+  map: make("map", "card", small ? 228 : 246, `<div class="cap" data-n="place"></div>${MAP}`),
+  n1: make("n1", "note", 0, `<span data-n="n1"></span>`, -1),
+  film: make("film", "card", small ? 280 : 330, `<div class="film">${FILM}<button class="play"></button></div><div class="bar"><i></i></div><div class="cap"><span data-n="film"></span><time>0:00</time></div>`),
+  song: make("song", "card", small ? 300 : 330, `<div class="sound"><button class="play"></button><div class="wave"></div></div><div class="cap"><span data-n="song"></span><time>0:00</time></div>`),
+  list: make("list", "card list", small ? 230 : 214, `<b data-n="list"></b><div class="bar"><i></i></div>${[0, 1, 2].map((i) => `<label><input type="checkbox"${i ? "" : " checked"}><span></span></label>`).join("")}`),
+  n2: make("n2", "note", 0, `<span data-n="n2"></span>`, 1.4),
+};
+items.n1.e.style.setProperty("--p", "var(--yellow)"); items.n2.e.style.setProperty("--p", "var(--pink)");
+const all = Object.values(items); all.forEach((o, i) => { o.e.style.zIndex = i + 2; });
+const links = (small ? [["song", "film"]] : [["n1", "map"], ["song", "film"], ["n2", "list"]]).map(([a, b]) => { const l = document.createElementNS("http://www.w3.org/2000/svg", "line"); l.setAttribute("stroke", "#f0eeea"); l.setAttribute("stroke-width", "2"); l.setAttribute("marker-end", "url(#h)"); wires.append(l); return [items[a], items[b], l]; });
+const mid = (o) => [o.x + o.e.offsetWidth / 2, o.y + o.e.offsetHeight / 2];
+function draw() {
+  for (const o of [frame, ...all]) { o.e.style.left = `${o.x}px`; o.e.style.top = `${o.y}px`; }
+  for (const [a, b, l] of links) {
+    const [ax, ay] = mid(a), [bx, by] = mid(b), dx = bx - ax || .01, dy = by - ay || .01;
+    const edge = (o) => Math.min((o.e.offsetWidth / 2 + 7) / Math.abs(dx), (o.e.offsetHeight / 2 + 7) / Math.abs(dy)), s = edge(a), e = edge(b), hide = s + e > .97;
+    l.style.display = hide ? "none" : ""; l.setAttribute("x1", ax + dx * s); l.setAttribute("y1", ay + dy * s); l.setAttribute("x2", bx - dx * e); l.setAttribute("y2", by - dy * e);
+  }
+}
+/* pen */
+const ink = svg(`<svg class="ink" width="${W}" height="${H}" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>`); world.append(ink);
+let pen = "#ff6b3d", drawing = false;
+const strokes = [];
+const stroke = (points, color, width, owner) => { const e = document.createElementNS("http://www.w3.org/2000/svg", "path"); e.setAttribute("stroke", color); e.setAttribute("stroke-width", width); e.setAttribute("opacity", ".85"); ink.append(e); const o = { e, points, x: 0, y: 0, owner }; strokes.push(o); trace(o); return o; };
+const trace = (o) => { o.e.setAttribute("d", o.points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("")); o.e.setAttribute("transform", `translate(${o.x} ${o.y})`); };
+const loop = (cx, cy, rx, ry) => Array.from({ length: 46 }, (_, i) => { const a = -2 + i / 45 * 6.9, k = 1 + i / 380; return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k + Math.sin(a * 2) * 2]; });
+function sketch() {
+  const m = items.map, f = items.film, z = m.e.offsetWidth / 290;
+  stroke(loop(m.x + 150 * z, m.y + 38 + 74 * z, 42 * z, 46 * z), "#ff6b3d", 5, "map");
+  const y = f.y + f.e.offsetHeight + 12; stroke(Array.from({ length: 20 }, (_, i) => [f.x + 14 + i * 6, y + Math.sin(i * .9) * 4]), "#f9e27d", 5, "film");
+}
+function mode(on) { drawing = on; table.classList.toggle("drawing", on); $("draw").setAttribute("aria-pressed", on); $("move").setAttribute("aria-pressed", !on); }
+$("draw").onclick = () => mode(true); $("move").onclick = () => mode(false);
+$("wipe").onclick = () => { strokes.splice(0).forEach((o) => o.e.remove()); };
+document.querySelectorAll(".pen").forEach((b) => b.addEventListener("click", () => { pen = b.dataset.c; document.querySelectorAll(".pen").forEach((x) => x.setAttribute("aria-pressed", x === b)); mode(true); }));
+table.addEventListener("pointerdown", (e) => {
+  if (!drawing || e.button || e.target.closest(".tools")) return;
+  e.preventDefault(); table.setPointerCapture(e.pointerId);
+  const r = table.getBoundingClientRect(), p = (m) => [(m.clientX - r.left) / scale, (m.clientY - r.top) / scale], o = stroke([p(e)], pen, 5);
+  const move = (m) => { o.points.push(p(m)); trace(o); };
+  const end = () => table.removeEventListener("pointermove", move);
+  table.addEventListener("pointermove", move); table.addEventListener("pointerup", end, { once: true }); table.addEventListener("pointercancel", end, { once: true });
+});
+/* moving */
+let top_ = 20;
+const inFrame = (x, y) => x > frame.x && x < frame.x + frame.w && y > frame.y && y < frame.y + frame.h;
+function grab(handle, pick) {
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.button || drawing || e.target.closest("button,label")) return;
+    e.preventDefault(); handle.setPointerCapture(e.pointerId);
+    const list = pick().map((o) => [o, o.x, o.y]), sx = e.clientX, sy = e.clientY;
+    const move = (m) => { for (const [o, x, y] of list) { o.x = x + (m.clientX - sx) / scale; o.y = y + (m.clientY - sy) / scale; if (o.points) trace(o); } draw(); };
+    const end = () => { handle.classList.remove("up"); handle.removeEventListener("pointermove", move); };
+    if (handle.classList.contains("it")) { handle.classList.add("up"); handle.style.zIndex = ++top_; }
+    handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", end, { once: true }); handle.addEventListener("pointercancel", end, { once: true });
+  });
+}
+all.forEach((o) => grab(o.e, () => [o]));
+grab(frame.tab, () => [frame, ...all.filter((o) => inFrame(...mid(o))), ...strokes.filter((o) => { const n = o.points.length, c = o.points.reduce((a, p) => [a[0] + p[0] / n, a[1] + p[1] / n], [o.x, o.y]); return inFrame(...c); })]);
+/* list */
+const boxes = [...items.list.e.querySelectorAll("input")], ticks = () => { items.list.e.querySelector(".bar i").style.width = `${boxes.filter((b) => b.checked).length / boxes.length * 100}%`; };
+boxes.forEach((b) => b.addEventListener("change", ticks)); ticks();
+/* film and song */
+let words = T.pt.board;
+const clock = (t) => `0:${String(Math.floor(t)).padStart(2, "0")}`;
+function player(o, length, onStart, onStop, onTime) {
+  const b = o.e.querySelector(".play"), time = o.e.querySelector("time"); let t = 0, last = 0, on = false;
+  const name = () => b.setAttribute("aria-label", on ? words.pause : words.play);
+  const stop = () => { on = false; b.classList.remove("on"); onStop(); name(); };
+  const tick = (n) => { if (!on) return; t += (n - last) / 1000; last = n; if (t >= length) { t = 0; stop(); } time.textContent = clock(t); onTime(t / length); if (on) requestAnimationFrame(tick); };
+  b.addEventListener("click", () => { if (on) return stop(); on = true; b.classList.add("on"); name(); last = performance.now(); onStart(t); requestAnimationFrame(tick); });
+  return name;
+}
+const film = items.film.e.querySelector(".film"), filmBar = items.film.e.querySelector(".bar i");
+const wave = items.song.e.querySelector(".wave"), bars = Array.from({ length: 44 }, (_, i) => { const b = el("i"); b.style.height = `${22 + 74 * Math.abs(Math.sin(i * .55) * Math.cos(i * .17 + .6))}%`; wave.append(b); return b; });
+/* a short original piano phrase, played by the browser itself */
+const TUNE = [[0, 57], [.4, 64], [.8, 69], [1.2, 72], [2, 71], [2.4, 64], [3, 53], [3.4, 60], [3.8, 69], [4.2, 72], [5, 76], [5.6, 74], [6, 48], [6.4, 55], [6.8, 64], [7.2, 72], [8, 71], [8.6, 67], [9, 55], [9.4, 62], [9.8, 71], [10.2, 74], [11, 72], [11.6, 71], [12, 57], [12, 64], [12, 69]];
+let audio, bus;
+const song = { start(from) {
+  audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
+  bus = audio.createGain(); bus.gain.value = .5; bus.connect(audio.destination);
+  for (const [t, n] of TUNE) {
+    if (t < from) continue;
+    const when = audio.currentTime + .05 + t - from, hz = 440 * 2 ** ((n - 69) / 12);
+    for (const [k, v] of [[1, .3], [2, .09], [3, .035]]) { const o = audio.createOscillator(), g = audio.createGain(); o.type = k === 1 ? "triangle" : "sine"; o.frequency.value = hz * k; g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(v, when + .012); g.gain.exponentialRampToValueAtTime(.0005, when + 2.4 / k); o.connect(g).connect(bus); o.start(when); o.stop(when + 2.5); }
+  }
+}, stop() { if (!bus) return; const b = bus; b.gain.setTargetAtTime(0, audio.currentTime, .06); setTimeout(() => b.disconnect(), 400); bus = null; } };
+const names = [player(items.film, 18, () => film.classList.add("on"), () => film.classList.remove("on"), (p) => { filmBar.style.width = `${p * 100}%`; }),
+  player(items.song, 15, song.start, song.stop, (p) => bars.forEach((b, i) => b.classList.toggle("done", i / bars.length < p)))];
+function label(b) {
+  words = b; frame.tab.textContent = b.group; world.querySelectorAll("[data-n]").forEach((e) => { e.textContent = b[e.dataset.n]; });
+  items.list.e.querySelectorAll("label span").forEach((e, i) => { e.textContent = b.tasks[i]; });
+  for (const k of ["move", "draw", "wipe"]) $(k).textContent = b[k];
+  document.querySelectorAll(".pen").forEach((e) => e.setAttribute("aria-label", b.pen)); names.forEach((f) => f()); draw();
+}
+size(); addEventListener("resize", size);
+document.querySelectorAll("[data-l]").forEach((b) => b.addEventListener("click", () => show(b.dataset.l)));
+let saved; try { saved = localStorage.getItem("visualdeck-site-lang"); } catch {}
+show(T[saved] ? saved : (navigator.language || "").startsWith("pt") ? "pt" : "en"); sketch();
+document.fonts?.ready.then(draw);
+</script>
+</body>
+</html>

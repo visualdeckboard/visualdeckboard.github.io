@@ -1,0 +1,13 @@
+PÁGINA DO VISUALDECK
+
+O que está aqui: a página (index.html), a versão para o navegador (pasta app) e as imagens (pasta assets).
+Os botões de descarregar vão buscar os ficheiros à "Release" mais recente do mesmo repositório do GitHub,
+com estes nomes exatos:
+
+VisualDeck-Windows.zip
+VisualDeck-Mac-AppleChip.zip
+VisualDeck-Mac-Intel.zip
+VisualDeck-Android.apk
+VisualDeck-Browser.html
+
+Para lançar uma versão nova: cria outra Release com os mesmos nomes. A página não precisa de mudar.
